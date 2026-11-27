@@ -2,13 +2,13 @@
 // The strip on top uses the box's own colour, the same as its card on the home page.
 
 import { CheckOutlined, DeleteOutlined, EditOutlined, EnvironmentOutlined } from "@ant-design/icons"
-import { App as AntApp, Button, Popconfirm, Result, Spin } from "antd"
+import { App as AntApp, Button, Popconfirm, Result, Select, Spin } from "antd"
 import { useEffect, useState, type CSSProperties } from "react"
 import { useNavigate, useParams } from "react-router"
-import { changeBox, deleteBox, fetchBox } from "../api"
+import { changeBox, deleteBox, fetchBox, fetchHousehold, setKeeper } from "../api"
 import BoxForm from "../components/BoxForm"
 import { boxColour, boxToFormValues, itemsInside, notOpenedForAYear, todayString } from "../helpers"
-import type { Box, BoxInput } from "../types"
+import type { Box, BoxInput, Household } from "../types"
 
 export default function BoxPage() {
   const { id } = useParams() // the id from the URL
@@ -19,11 +19,15 @@ export default function BoxPage() {
   const [loading, setLoading] = useState(true)
   const [notFoundReason, setNotFoundReason] = useState("")
   const [editing, setEditing] = useState(false)
+  const [household, setHousehold] = useState<Household | null>(null) // only for household boxes
 
   // Load the box when the page opens (and again if the id in the URL changes)
   useEffect(() => {
     fetchBox(id ?? "")
-      .then((data) => setBox(data))
+      .then((data) => {
+        setBox(data)
+        if (data.household_id) fetchHousehold(data.household_id).then(setHousehold).catch(() => setHousehold(null))
+      })
       .catch((error) => setNotFoundReason(error.message))
       .finally(() => setLoading(false))
   }, [id])
@@ -126,13 +130,18 @@ export default function BoxPage() {
               </div>
 
               <div className="panel-buttons">
-                <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>
-                  Edit
-                </Button>
-                <Button icon={<CheckOutlined />} onClick={handleMarkOpened} disabled={box.last_opened_on === todayString()}>
-                  Opened today
-                </Button>
-                <Popconfirm
+                {/* The buttons follow box.rights, which the server worked out with permissions.py */}
+                {box.rights.includes("edit") && (
+                  <>
+                    <Button type="primary" icon={<EditOutlined />} onClick={() => setEditing(true)}>
+                      Edit
+                    </Button>
+                    <Button icon={<CheckOutlined />} onClick={handleMarkOpened} disabled={box.last_opened_on === todayString()}>
+                      Opened today
+                    </Button>
+                  </>
+                )}
+                {box.rights.includes("delete") && <Popconfirm
                   title={`Delete box ${box.number}?`}
                   okText="Delete"
                   okButtonProps={{ danger: true }}
@@ -141,7 +150,10 @@ export default function BoxPage() {
                   <Button danger icon={<DeleteOutlined />}>
                     Delete
                   </Button>
-                </Popconfirm>
+                </Popconfirm>}
+                {!box.rights.includes("edit") && !box.rights.includes("delete") && (
+                  <span className="empty-text">You can look at this box, but not change it.</span>
+                )}
               </div>
             </div>
           </div>
@@ -152,6 +164,34 @@ export default function BoxPage() {
             <dl className="facts">
               <dt>Last opened</dt>
               <dd>{box.last_opened_on}</dd>
+              <dt>Household</dt>
+              <dd>{household ? household.name : "Just me"}</dd>
+              {household && (
+                <>
+                  <dt>Keeper</dt>
+                  <dd>
+                    {box.rights.includes("assign") ? (
+                      <Select
+                        allowClear
+                        placeholder="Nobody"
+                        style={{ width: "100%" }}
+                        value={box.keeper_id ?? undefined}
+                        options={household.members.map((m) => ({ value: m.user_id, label: m.name }))}
+                        onChange={async (value) => {
+                          try {
+                            setBox(await setKeeper(box.id, value ?? null))
+                            message.success("Keeper saved")
+                          } catch (err) {
+                            message.error((err as Error).message)
+                          }
+                        }}
+                      />
+                    ) : (
+                      household.members.find((m) => m.user_id === box.keeper_id)?.name ?? "Nobody"
+                    )}
+                  </dd>
+                </>
+              )}
               <dt>Notes</dt>
               <dd>{box.notes || "—"}</dd>
               <dt>Created</dt>

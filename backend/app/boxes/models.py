@@ -1,35 +1,33 @@
 """
-The `box` table.
-
-Each row is one real cardboard box in the house.
+The `boxes` table. Each row is one real box, and it belongs to the person who added it.
 """
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 from sqlmodel import Field, SQLModel
 
-
-def now_in_utc():
-    return datetime.now(timezone.utc)
+from app.clock import now
 
 
 class Box(SQLModel, table=True):
-    __tablename__ = "box"
+    __tablename__ = "boxes"
 
-    # A random id, made by Python when the box is created
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-
-    # The number I write on the box with a marker ("BOX 17"). Two boxes can't share a number.
-    number: int = Field(unique=True, index=True)
-
-    label: str = Field(max_length=200)          # a short name, e.g. "Winter clothes"
-    location: str = Field(max_length=200)       # where it is kept, e.g. "Store room, top shelf"
-    contents: str = Field(default="", max_length=2000)  # what is inside, one thing per line
+    number: int = Field(index=True)  # the number written on the box; unique per owner
+    label: str = Field(max_length=200)
+    location: str = Field(max_length=200)
+    contents: str = Field(default="", max_length=2000)  # one item per line
     notes: str | None = Field(default=None, max_length=1000)
-
-    # The last day somebody opened the box
     last_opened_on: date
 
-    created_at: datetime = Field(default_factory=now_in_utc)
-    updated_at: datetime = Field(default_factory=now_in_utc)
+    owner_id: int = Field(foreign_key="users.id", index=True)  # who added it
+    household_id: int | None = Field(default=None, foreign_key="households.id", index=True)  # shared, or None
+    keeper_id: int | None = Field(default=None, foreign_key="users.id")  # household member looking after it
+
+    created_at: datetime = Field(default_factory=now)
+    updated_at: datetime = Field(default_factory=now)
+
+
+# Kept so old imports still work
+now_in_utc = now

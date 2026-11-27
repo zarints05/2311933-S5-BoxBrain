@@ -1,5 +1,7 @@
 # Technical Design Document (TDD): BoxBrain
 
+> **Final version:** this is the planning document from the mid-term. What was actually built is described in [FINAL_REPORT.md](FINAL_REPORT.md).
+
 | | |
 |---|---|
 | **Product** | BoxBrain |

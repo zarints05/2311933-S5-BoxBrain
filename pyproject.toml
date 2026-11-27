@@ -1,8 +1,11 @@
 [project]
 name = "boxbrain"
-version = "0.1.0"
+version = "1.0.0"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi[standard]>=0.141.1",
     "sqlmodel>=0.0.22",
+    "psycopg[binary]>=3.2",
+    "pyjwt>=2.10",
+    "bcrypt>=4.2",
 ]

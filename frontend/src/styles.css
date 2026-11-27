@@ -521,3 +521,177 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Accounts (top bar links, login card) ---------- */
+
+.nav {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+
+.nav a {
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nav a.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.top-right a {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Log in and sign up: a panel with the accent colour strip on top, like a box */
+.auth-card {
+  max-width: 420px;
+  margin: 40px auto;
+  border-top: 6px solid var(--accent);
+}
+
+.auth-title {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+
+.auth-text {
+  margin: 4px 0 20px;
+  color: var(--muted);
+}
+
+/* The four admin tiles fit in one row on a computer */
+.tiles:has(.tile:nth-child(4)) {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 700px) {
+  .tiles:has(.tile:nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.auth-switch {
+  margin: 16px 0 0;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .top-bar {
+    flex-wrap: wrap;
+  }
+
+  .who .ant-tag,
+  .logo-text {
+    display: none;
+  }
+}
+
+/* ---------- Log in page with the demo accounts beside it ---------- */
+
+.auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  margin: 40px auto;
+}
+
+.auth-row .auth-card {
+  flex: 1 1 340px;
+  margin: 0;
+}
+
+.demo-card {
+  flex: 1 1 340px;
+  max-width: 420px;
+}
+
+.demo-row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.demo-role {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.demo-role.admin {
+  color: var(--accent);
+}
+
+.demo-login {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Admin dashboard ---------- */
+
+.muted {
+  color: var(--muted);
+}
+
+.admin-facts {
+  margin: -6px 0 20px;
+  color: var(--muted);
+}
+
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.plain-list {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.9;
+}
+
+.small-link {
+  margin-left: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .admin-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tile-week {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}

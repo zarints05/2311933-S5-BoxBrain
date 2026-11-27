@@ -3,12 +3,12 @@
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons"
 import { Alert, App as AntApp, Modal, Skeleton } from "antd"
 import { useEffect, useState } from "react"
-import { addBox, changeBox, deleteBox, fetchBoxes } from "../api"
+import { addBox, changeBox, deleteBox, fetchBoxes, myHouseholds } from "../api"
 import BoxCard from "../components/BoxCard"
 import BoxForm from "../components/BoxForm"
 import Summary from "../components/Summary"
 import { newBoxFormValues, notOpenedForAYear, todayString } from "../helpers"
-import type { Box, BoxInput } from "../types"
+import type { Box, BoxInput, Household } from "../types"
 
 export default function HomePage() {
   const { message } = AntApp.useApp() // the small pop-up messages at the top
@@ -21,13 +21,14 @@ export default function HomePage() {
   const [searchText, setSearchText] = useState("")
   const [onlyOldBoxes, setOnlyOldBoxes] = useState(false)
   const [showAddForm, setShowAddForm] = useState(false)
+  const [households, setHouseholds] = useState<Household[]>([]) // where I may add boxes
 
   // Get the boxes from the backend
   async function loadBoxes() {
     try {
-      const page = await fetchBoxes()
-      setBoxes(page.items)
-      setTotalBoxes(page.total)
+      const list = await fetchBoxes() // my boxes + my households' boxes
+      setBoxes(list)
+      setTotalBoxes(list.length)
       setLoadError("")
     } catch (error) {
       setLoadError((error as Error).message)
@@ -39,6 +40,9 @@ export default function HomePage() {
   // Load them once, when the page opens
   useEffect(() => {
     loadBoxes()
+    myHouseholds()
+      .then((list) => setHouseholds(list.filter((h) => h.my_rights.includes("add"))))
+      .catch(() => setHouseholds([]))
   }, [])
 
   async function handleAdd(input: BoxInput) {
@@ -153,7 +157,7 @@ export default function HomePage() {
 
       {/* destroyOnHidden: the form is thrown away when the window closes, so it starts empty next time */}
       <Modal title="Add a box" open={showAddForm} onCancel={() => setShowAddForm(false)} footer={null} destroyOnHidden>
-        <BoxForm startValues={newBoxFormValues(biggestNumber + 1)} saveText="Save box" onSave={handleAdd} />
+        <BoxForm startValues={newBoxFormValues(biggestNumber + 1)} saveText="Save box" onSave={handleAdd} households={households} />
       </Modal>
     </>
   )

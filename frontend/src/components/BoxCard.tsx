@@ -62,13 +62,14 @@ export default function BoxCard({ box, searchText, onMarkOpened, onDelete }: Box
       </div>
 
       <div className="box-card-actions" onClick={stopClick}>
+        {/* Each button only shows if the server says I may do it (box.rights) */}
         <span>
           <Tooltip title="Mark as opened today">
             <Button
               type="text"
               icon={<CheckOutlined />}
               aria-label="Opened today"
-              disabled={box.last_opened_on === todayString()}
+              disabled={box.last_opened_on === todayString() || !box.rights.includes("edit")}
               onClick={() => onMarkOpened(box)}
             />
           </Tooltip>
@@ -76,7 +77,7 @@ export default function BoxCard({ box, searchText, onMarkOpened, onDelete }: Box
         <span>
           <Button type="text" icon={<EyeOutlined />} aria-label="View box" onClick={openBoxPage} />
         </span>
-        <span>
+        {box.rights.includes("delete") && <span>
           <Popconfirm
             title={`Delete box ${box.number}?`}
             okText="Delete"
@@ -85,7 +86,7 @@ export default function BoxCard({ box, searchText, onMarkOpened, onDelete }: Box
           >
             <Button type="text" danger icon={<DeleteOutlined />} aria-label="Delete box" />
           </Popconfirm>
-        </span>
+        </span>}
       </div>
     </div>
   )

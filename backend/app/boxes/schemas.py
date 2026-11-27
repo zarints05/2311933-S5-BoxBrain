@@ -27,6 +27,7 @@ class NewBox(BaseModel):
     contents: str = Field(default="", max_length=2000)
     notes: str | None = Field(default=None, max_length=1000)
     last_opened_on: date
+    household_id: int | None = None  # put it in a household (optional)
 
     # Runs before the length checks, so a label of only spaces counts as empty
     @field_validator("label", "location", "contents", mode="before")
@@ -68,6 +69,10 @@ class BoxOut(BaseModel):
     contents: str
     notes: str | None
     last_opened_on: date
+    owner_id: int
+    household_id: int | None
+    keeper_id: int | None
+    rights: list[str] = []  # what the caller may do: view, edit, delete, assign
     created_at: datetime
     updated_at: datetime
 
@@ -85,3 +90,9 @@ class BoxList(BaseModel):
     total: int   # how many boxes exist in total, not only on this page
     offset: int
     limit: int
+
+
+class KeeperChange(BaseModel):
+    """Body for PUT /api/v1/boxes/{id}/keeper. null = nobody."""
+
+    keeper_id: int | None

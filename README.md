@@ -1,97 +1,142 @@
 # BoxBrain
 
-I keep a lot of things in boxes: winter clothes, old documents, kitchen extras. Every time I need something, I end up opening five boxes to find it. BoxBrain fixes that. You give every box a number, write down what is inside and where the box is kept, and then you search for the thing ("passport") instead of digging through boxes.
+I keep a lot of things in boxes: winter clothes, old documents, kitchen extras. Every time I need something, I end up opening five boxes to find it. BoxBrain fixes that. You give every box a number, write down what is inside and where the box is kept, and then you search for the thing ("passport") instead of digging through boxes. Families and flatmates can share their boxes in a household, and each person gets their own permissions.
 
-This is my course project (Zarin Tasnim, 2311933). The backend is FastAPI, the frontend is React with Ant Design, and the whole thing runs on Vercel with a Supabase database.
+This is my course project for CSE309 (Zarin Tasnim, 2311933). The backend is FastAPI, the frontend is React with TypeScript and Ant Design, and it runs on Vercel with a Supabase database.
 
-**Status:** MVP, version `0.1.0`. You can add, view, edit and delete boxes, search everything, and see which boxes nobody has opened for a year. Accounts, shared households and QR labels are planned for the Beta.
+**Status:** final version `1.0.0`.
+
+| | |
+|---|---|
+| Live site | https://2311933-s5-project-name.vercel.app |
+| API docs | https://2311933-s5-project-name.vercel.app/api/docs |
+| Final report | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) |
+
+## Test accounts for the instructor
+
+The log in page lists these accounts with their demo passwords, and there is a "Use" button beside each one. The passwords are also in the submission form and the report PDF.
+
+| User ID (email) | Role | In the household "Flat 4B" |
+|---|---|---|
+| admin1@boxbrain-demo.com | admin | no |
+| admin2@boxbrain-demo.com | admin | no |
+| owner@boxbrain-demo.com | user | **owner** |
+| helper@boxbrain-demo.com | user | member: add, edit, assign |
+| adder@boxbrain-demo.com | user | member: add only |
+
+**The shared household:** "Flat 4B", owned by owner@. helper@ may add boxes, edit the household's boxes and choose a keeper for them. adder@ may only add boxes.
+
+Things to try:
+
+- Log in as **adder@** and open a Flat 4B box that isn't theirs. There is no Edit button, and the server answers `403` anyway. Opening `/admin` shows "Admins only".
+- Log in as **helper@** and open the same box. They can edit it and pick a keeper.
+- Log in as **owner@** and open Flat 4B. They can switch each member's permissions, add members, rename the household or delete it.
+- Log in as **admin1@** and open Admin: ban adder@ with a reason (they are thrown out on their next click), then look at the activity log, the security tab and the CSV exports. admin1@ can't change their own role and can't ban admin2@.
+
+**How the admins were made:** everyone signs up as a normal `user`. There is no way to become an admin through the app. The first admins were made by changing the `role` column of their row in the Supabase `users` table to `admin`. After that, an admin can change other people's roles in the dashboard.
 
 ## What it can do
 
-**In the MVP (mid-term):**
+**Everyone with an account:**
 
-- Add a box with its number, a label, where it is kept, what is inside (one thing per line), optional notes and the day it was last opened
-- See all boxes as cards, open one to see its details, edit it or delete it
-- Search across labels, locations and contents ("where is my passport?")
-- Show only the boxes that have not been opened for 12 months, and mark a box as "opened today" with one click
-- Light and dark mode
-- Clear error messages, for example when a box number is already used
+- Add a box with its number, a label, where it is kept, what is inside (one thing per line), notes and the day it was last opened
+- See their boxes as cards, search labels, places and contents, and find boxes nobody has opened for a year
+- Edit or delete **only their own** boxes; other people's boxes don't exist for them (`404`)
+- Change their name and password, see where they are logged in, and log out any of those devices
+- Start a household and decide what each member may do
 
-**Planned for the Beta (final):**
+**Household members**, depending on the switches the owner turned on:
 
-- Sign up and log in
-- Private households that you can share with family or flatmates
-- A QR label for every box: scan it with your phone to open the box page
-- Rooms inside locations, photos, box history and a "moving house" mode
-- An admin page, and better security (password hashing, rate limits, login lockout)
+- `add`: add boxes to the household
+- `edit`: edit the household's boxes
+- `assign`: choose which member looks after a box (the keeper)
+
+Only the owner may rename or delete the household and manage its members.
+
+**Admins** get a dashboard with:
+
+- **Numbers:** users, admins, banned users, boxes and households, what is new in the last 7 days, failed logins and open sign-ins
+- **Users:** search, role and status filters, pages, ban and unban with a reason (one or many at once), change role, and a page per user with their boxes, households, sign-ins and recent activity, plus "log out everywhere"
+- **Boxes and households:** every box and household with filters, delete one or many
+- **Activity log:** sign-ups, logins, failed logins, logouts, password changes, role changes, bans, deletes and exports, with the user, IP address, browser and time, plus filters and search
+- **Security:** failed logins by IP address and by account, and the accounts locked right now
+- **CSV exports** of users, boxes and activity, using the filters on screen
+
+## Security in short
+
+- Passwords are mixed with a secret **pepper** (HMAC-SHA256) and hashed with **bcrypt**. The pepper lives only in an environment variable, never in the database.
+- The **access token** is a JWT signed with `TOKEN_SECRET`. It lasts 15 minutes and holds the user id, role and sign-in id. A missing, changed, fake or expired token gets `401`.
+- The **refresh token** is a random string. The server keeps only its SHA-256 hash in the `sign_ins` table, and it **rotates**: each use gives a new one and the old one stops working.
+- **Logout**, "log out this device", a password change and a ban all end the sign-in on the server, so the access token stops working on the next request too.
+- Every permission rule is in one file, [`backend/app/permissions.py`](backend/app/permissions.py), and the server checks it on every request. The buttons in the page follow the same rules, but hiding a button is not what keeps data safe.
+- Five wrong passwords in a row lock the account for 15 minutes.
+- Errors never show a stack trace, CORS only allows my own site, and there are no secrets in this repo, only [`.env.example`](.env.example).
 
 ## Built with
 
 | Part | What I used |
 |---|---|
-| Backend | Python, FastAPI, SQLModel |
+| Backend | Python, FastAPI, SQLModel, PyJWT, bcrypt |
 | Database | Supabase PostgreSQL online, a SQLite file on my laptop |
-| Frontend | React, TypeScript, Vite, Ant Design (forms and pop-ups), my own CSS for the look, React Router |
+| Frontend | React, TypeScript, Vite, Ant Design, React Router, my own CSS |
+| Tests | pytest |
 | Hosting | Vercel (frontend and backend in one project) |
 
-## Documents
+## How a request travels
 
-- [PRD](docs/01-prd.md): what the product is and who it is for
-- [SRS](docs/02-srs.md): the exact requirements
-- [TDD](docs/03-tdd.md): how it is built (section 1.1 describes the MVP as it is now)
+```
+ Browser (React)                         Backend (FastAPI)
+ ───────────────                         ─────────────────
+ a page calls a function in api.ts
+   └─ adds "Authorization: Bearer <access token>"
+          │
+          ▼
+       router.py ── Depends(...) ──▶ who is calling?  (accounts/guards.py)
+          │                          may they do it?  (permissions.py)    401 / 403 if not
+          ▼
+       service.py   ── the rules (owner, household switches, unique numbers, dates)
+          ▼
+       repository.py ── database queries ──▶ Supabase tables
+```
+
+When the access token has expired, the server answers `401`. `api.ts` then swaps the refresh token for a new pair once and repeats the request. If that fails too, the user is logged out.
+
+## API
+
+| Area | Routes |
+|---|---|
+| Accounts | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout` |
+| My account | `GET/PATCH /api/v1/me`, `POST /api/v1/me/password`, `GET /api/v1/me/sign-ins`, `DELETE /api/v1/me/sign-ins/{id}` |
+| Boxes | `GET/POST /api/v1/boxes`, `GET/PATCH/DELETE /api/v1/boxes/{id}`, `PUT /api/v1/boxes/{id}/keeper` |
+| Households | `GET/POST /api/v1/households`, `GET/PATCH/DELETE /api/v1/households/{id}`, `POST /api/v1/households/{id}/members`, `PATCH/DELETE /api/v1/households/{id}/members/{user_id}` |
+| Admin | `/api/v1/admin/stats`, `/users`, `/users/{id}`, `…/ban`, `…/unban`, `…/role`, `…/sign-out`, `/users/ban-many`, `/users/unban-many`, `/boxes`, `/boxes/delete`, `/households`, `/households/delete`, `/events`, `/security`, `/export/{users,boxes,events}.csv` |
+
+Every route can be tried at `/api/docs`. For the ones that need a login, click **Authorize** and paste an access token.
 
 ## Folders
 
 ```
 backend/
-  main.py            starts the app
-  app/config.py      decides which database to use
-  app/database.py    connects to the database
-  app/boxes/         everything about boxes:
-    models.py          the box table
-    schemas.py         what the API accepts and sends back
-    repository.py      the database queries
-    service.py         the rules (unique number, no future dates)
-    dependencies.py    small helpers for the routes
-    router.py          the API routes
+  main.py              starts the app: CORS, error handler, routers, tables
+  app/config.py        settings and secrets from environment variables
+  app/database.py      the database connection
+  app/clock.py         time, IP address and browser helpers
+  app/permissions.py   every permission rule: roles, ownership, households
+  app/accounts/        sign up, log in, tokens, sign-ins, profile, password
+  app/boxes/           boxes
+  app/households/      households and their members
+  app/events/          the activity log
+  app/admin/           the admin dashboard API
+  tests/               pytest tests
 frontend/src/
-  main.tsx           starts React
-  App.tsx            colours, top bar, footer and the page for each URL
-  api.ts             every call to the backend
-  types.ts           the shape of a box
-  helpers.ts         small helpers (items inside a box, dates, the form, box colours)
-  styles.css         BoxBrain's own colours and layout
-  components/        TopBar, Summary (the number tiles), BoxCard, BoxForm
-  pages/             HomePage, BoxPage
-docs/                PRD, SRS, TDD
-vercel.json          sends /api/... to the backend and everything else to the frontend
+  api.ts               every call to the backend, tokens, refresh on 401, CSV downloads
+  session.tsx          who is logged in (restored when the page opens)
+  App.tsx              colours, top bar and the page for each URL, with the guards
+  components/          TopBar, BoxCard, BoxForm, Summary, PageTitle
+  components/admin/    the admin tabs: users, content, activity, security
+  pages/               Home, Box, Households, Household, Login, Signup, Profile, Admin, Admin user
+docs/                  PRD, SRS, TDD and the final report
 ```
-
-## How a request travels
-
-When you click "Save box", the page calls `api.ts`, which sends the request to `/api/v1/boxes`. On the backend it goes through three steps:
-
-```mermaid
-flowchart LR
-    A(["Request"]) --> B["router.py<br/>checks the data"]
-    B --> C["service.py<br/>checks the rules"]
-    C --> D["repository.py<br/>saves to the database"]
-    D --> E[("box table")]
-```
-
-If the data is wrong (for example, an empty label), the answer is `422`. If a rule is broken (a box number that is already used, or a "last opened" date in the future), the answer is `409`. Otherwise the saved box comes back as JSON.
-
-## API
-
-| Method | URL | What it does |
-|---|---|---|
-| `GET` | `/api/v1/boxes?offset=0&limit=20` | List boxes sorted by number, plus the total count |
-| `POST` | `/api/v1/boxes` | Add a box (`201`, or `409` if the number is used) |
-| `GET` | `/api/v1/boxes/{id}` | One box (`404` if it doesn't exist) |
-| `PATCH` | `/api/v1/boxes/{id}` | Change only the fields you send |
-| `DELETE` | `/api/v1/boxes/{id}` | Delete a box (`204`) |
-
-While the backend runs, you can try every route at `/api/docs`.
 
 ## Running it on your computer
 
@@ -103,7 +148,7 @@ You need Python 3.10 or newer and Node.js 22 or newer. Open two terminals.
 cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1        # on Mac/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 fastapi dev main.py
 ```
 
@@ -115,19 +160,16 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173.
+Then open http://localhost:5173. On your computer the data is saved in `backend/boxbrain.db`; delete it to start over. No secrets are needed locally.
 
-The next time, you can skip `python -m venv`, `pip install` and `npm install`. Just activate the virtual environment and run `fastapi dev main.py` and `npm run dev`.
-
-On your computer the boxes are saved in `backend/boxbrain.db`. It is created automatically the first time. To start over with no boxes, stop the backend and delete that file.
+**Tests:** `cd backend` then `python -m pytest`. They use a temporary database, never Supabase.
 
 ## Putting it online
 
 1. Import the GitHub repo on https://vercel.com/new and deploy (leave Root Directory as `./`).
-2. In the Vercel project, open **Settings → Environment Variables** and add `DATABASE_URL`. Its value is the Supabase "Transaction pooler" connection string (port `6543`). If you connect Supabase through Vercel's integration, `POSTGRES_URL` is added for you and works too.
-3. Redeploy. After that, every push to `main` deploys again on its own.
-
-Never put the database password in the code or commit a `.env` file.
+2. In **Settings → Environment Variables**, add every name from [`.env.example`](.env.example): `DATABASE_URL` (the Supabase Transaction pooler string, port `6543`), `TOKEN_SECRET`, `PASSWORD_PEPPER` and `ALLOWED_ORIGINS` (the Vercel URL). Make each secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+3. Redeploy, because Vercel only reads new variables on a new deployment. The tables are created on the first request.
+4. Sign up the test accounts on the live site. To make someone an admin, open Supabase → **Table Editor → users**, change their `role` from `user` to `admin` and save.
 
 ## How I work on it
 
@@ -137,6 +179,6 @@ Every change starts as a GitHub issue. I make a branch named `Zarin/#<issue numb
 
 - **PowerShell says running scripts is disabled:** run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 - **`fastapi` is not found:** the virtual environment is not active. Activate it first.
-- **The page says `Request failed (500)`:** the backend is not running, or `DATABASE_URL` is wrong.
-- **localhost:8000 shows an old version of the page:** delete the `frontend/dist` folder.
+- **Sign-up on Vercel says "Something went wrong on the server":** `TOKEN_SECRET` or `PASSWORD_PEPPER` is missing. Add them and redeploy.
+- **Logged in, but no Admin link:** the role in Supabase is still `user`, or the page needs a reload after changing it.
 - **The Vercel build fails:** open the build logs on Vercel, and check that `npm run build` works inside `frontend/`.

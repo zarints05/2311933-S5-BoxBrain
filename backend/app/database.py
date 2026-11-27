@@ -24,7 +24,13 @@ else:
 
 
 def build_tables():
-    """Create the `box` table if it is missing. Boxes already saved are not touched."""
+    """Create any missing tables. Tables that already exist (and their rows) are not touched."""
+    # Import every model so SQLModel knows all the tables
+    from app.accounts import models as _accounts  # noqa: F401
+    from app.boxes import models as _boxes  # noqa: F401
+    from app.events import models as _events  # noqa: F401
+    from app.households import models as _households  # noqa: F401
+
     SQLModel.metadata.create_all(engine)
 
 

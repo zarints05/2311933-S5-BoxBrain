@@ -78,3 +78,11 @@ const BOX_COLOURS = ["#f97316", "#0d9488", "#8b5cf6", "#ec4899", "#2563eb", "#16
 export function boxColour(box: Box): string {
   return BOX_COLOURS[box.number % BOX_COLOURS.length]
 }
+
+// "2026-11-27T10:15:00Z" -> "27 Nov 2026, 4:15 pm" in the viewer's own time zone
+export function when(text: string | null | undefined): string {
+  if (!text) return "-"
+  // The backend sends UTC; times saved by SQLite may come without the "Z", so we add it
+  const utcText = /[zZ]|[+-]\d\d:\d\d$/.test(text) ? text : `${text}Z`
+  return new Date(utcText).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+}
