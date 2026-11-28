@@ -344,8 +344,6 @@ Run them with `cd backend` and `python -m pytest`.
 
 ## Part D. Evidence: screenshots of the live app
 
-_(Add screenshots from the live Vercel site.)_
-
 ### D1. User side
 - Log in page with the demo accounts
 - Home page with boxes, search and the number tiles
@@ -401,5 +399,3 @@ Each piece of work started as a GitHub issue, was done on a branch named `Zarin/
 ### E5. Sources, libraries and tools
 
 FastAPI, SQLModel, Pydantic, PyJWT, bcrypt, psycopg, React, React Router, Ant Design, Vite, pytest, Supabase and Vercel, each used through its official documentation. The report follows the structure of the course's sample report.
-
-_(Note how AI tools were used, following the course rules.)_
